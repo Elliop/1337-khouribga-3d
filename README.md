@@ -110,7 +110,7 @@ One campus holds 32 people. The next visitor starts a second one. For a meeting 
 
 ### Voice
 
-The microphone is off until you turn it on. Voices go straight from browser to browser, so no server hears or stores them. You hear people within about 22 metres, louder when they are close and from the side where they stand. A direct call shows your network address to the browser you talk to.
+The microphone is off until you turn it on. Voices go straight from browser to browser, so no server hears or stores them. You hear people within about 50 metres, louder when they are close and from the side where they stand. Your voice goes only to people that close, and the page and the server both check the distance. A direct call shows your network address to the browser you talk to.
 
 Some school, office and phone networks block direct calls. People there still see each other but hear nothing. A Cloudflare TURN key fixes that. Make one in the Cloudflare dashboard under Realtime, then store its two parts. Run each command from the repository root and paste the value when it asks.
 

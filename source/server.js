@@ -6,7 +6,8 @@ import {DurableObject} from 'cloudflare:workers';
 import {HZ,newLift,restoreLift,liftCall,liftMove,between,busy} from './lift.js';
 import {LOOKS,tidy} from './looks.js';
 import {Garage} from './fleet.js';
-const MAX=32, TICK=80, POS=16, GONE=150e3, STUN=[{urls:'stun:stun.cloudflare.com:3478'}];
+const MAX=32, TICK=80, POS=16, GONE=150e3, REACH=65, STUN=[{urls:'stun:stun.cloudflare.com:3478'}];
+// REACH: metres between two people who may talk. a little more than FAR in voice.js, because news is late
 const ANON=/^user_[a-z]{4}$/, known=n=>Number.isInteger(n)&&n>=0&&n<LOOKS, LETTERS='bcdfghjkmnpqrstvwxz';   // no vowels, so chance spells no rude words
 const clean=s=>String(s??'').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').replace(/\s+/g,' ').trim().slice(0,18).trim();
 const say=s=>String(s??'').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').replace(/\s+/g,' ').trim().slice(0,200).trim();
@@ -42,6 +43,8 @@ export class Campus extends DurableObject{
     this.nextPark=null; this.cars.dirty=true; this.park()
   }
   find(id){for(const [ws,p] of this.all)if(p.id===id)return ws; return null}
+  // near enough to talk? a floor counts more than twice, like away() in crowd.js. whoever never said where they stand is near nobody
+  close(p,q){if(!p.at||!q.at)return false; const z=a=>a[5]&4?this.lift.z+a[2]:a[2]; return Math.hypot(p.at[0]-q.at[0],p.at[1]-q.at[1],(z(p.at)-z(q.at))*2.2)<REACH}
   // whoever has no login is user_ and four random letters, different for everybody in the room
   anon(){let n; do n='user_'+Array.from({length:4},()=>LETTERS[Math.floor(Math.random()*LETTERS.length)]).join(''); while([...this.all.values()].some(p=>p.name===n)); return n}
   // a visitor may send 40 messages a second, with some room for a start
@@ -64,7 +67,7 @@ export class Campus extends DurableObject{
     else if(o.t==='hit'){const m=this.cars.hit(o,Date.now()), to=m&&m[0]!==p.id&&this.find(m[0]); if(to)try{to.send(JSON.stringify(m[1]))}catch{}}
     else if(o.t==='noise'){const m=this.cars.noise(p.id,o,Date.now()); if(m)this.tell(m,ws)}
     else if(o.t==='chat'){const text=say(o.text); if(text&&this.chatOk(ws))this.tell({t:'chat',id:p.id,name:p.name,text})}
-    else if(o.t==='rtc'){const to=this.find(o.to); if(to)try{to.send(JSON.stringify({t:'rtc',from:p.id,n:o.n,kind:o.kind,data:o.data}))}catch{}}
+    else if(o.t==='rtc'){const to=this.find(o.to), q=to&&this.all.get(to); if(q&&(o.kind==='bye'||this.close(p,q)&&(o.kind!=='offer'||p.mic||q.mic)))try{to.send(JSON.stringify({t:'rtc',from:p.id,n:o.n,kind:o.kind,data:o.data}))}catch{} else if(o.kind==='offer')ws.send(JSON.stringify({t:'rtc',from:o.to,n:o.n,kind:'bye'}))}
     else if(o.t==='ice')ws.send(JSON.stringify({t:'ice',servers:await this.servers()}))}
   hello(ws,o){const key=typeof o.key==='string'&&/^[\w-]{16,40}$/.test(o.key)?o.key:''; if(key)for(const [old,q] of this.all)if(q.key===key)this.drop(old,4004,'again');   // the same page after a lost connection. its old self would sit in the car for minutes
     const used=[...this.all.values()]; let id; do id=1+Math.floor(Math.random()*65535); while(used.some(p=>p.id===id));

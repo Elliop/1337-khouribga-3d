@@ -58,6 +58,7 @@ The sky, fog and sun sit in `app2.js`. The water, fountains, splashes, wind and 
 * The tests open `out/walk2.html`. `T.ready` means you can walk, `T.full` means every picture is there.
 
 * `lift.js` runs in the page and on the server. Test both after a change.
+* How far voices reach stands in `voice.js` (`NEAR`, `FAR`) and in `server.js` (`REACH`). Change both, and keep `REACH` a little above `FAR`. Never drop the checks on the side that gets called. They stop strangers from listening from far away.
 * `cast` in `wear.json` and the list in `cast.py` hold the same characters in the same order. After a change of a garment or a character run `humans.py`, then `node thumbs.js`. The small pictures count through `wear.json`, so a new line there without a new `thumbs.avif` shows the wrong ones.
 * Browsers keep the names from `wear.json` and send them to others. Never rename an `id`. Whatever `tidy` in `looks.js` does not know, it drops, and the page and the server both use it.
 * While the closet is open, `render` in `app2.js` draws `closet.js` and not the campus. Characters sit on layer 2, your own on layer 3, so the small map and the reflections never catch one.
